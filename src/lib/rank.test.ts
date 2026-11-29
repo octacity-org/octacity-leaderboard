@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { availableMonths, categoryStandings, inPeriod, scoreOf, teamStandings, WEIGHTS } from "./rank";
+import { availableMonths, categoryStandings, inPeriod, monthlyScores, scoreBreakdown, scoreOf, teamStandings, WEIGHTS } from "./rank";
 import type { ActivityEvent, EventType, Team } from "./types";
 
 let seq = 0;
@@ -96,5 +96,48 @@ describe("teamStandings", () => {
       ["b", WEIGHTS.commit, "cy", 1],
     ]);
     expect([rows[0]!.counts.commit, rows[0]!.counts.pr_merged]).toEqual([1, 1]);
+  });
+});
+
+describe("scoreBreakdown", () => {
+  test("lists points by contribution type and by bonus, largest first, skipping zeros", () => {
+    const events = [
+      event("commit", "ada", "2026-10-01T00:00:00Z"),
+      event("commit", "ada", "2026-10-02T00:00:00Z"),
+      event("pr_merged", "ada", "2026-10-03T00:00:00Z", { number: 1 }),
+      event("review", "ada", "2026-10-04T00:00:00Z", { number: 2 }),
+      event("review", "ada", "2026-10-05T00:00:00Z", { number: 2 }),
+    ];
+    const bonuses = [
+      { type: "first_merge" as const, actor: "ada", at: "2026-10-03T00:00:00Z", repo: "repo", number: 1 },
+      { type: "helping_hand" as const, actor: "ada", at: "2026-10-03T00:00:00Z", repo: "repo", number: 3 },
+      { type: "helping_hand" as const, actor: "ada", at: "2026-10-04T00:00:00Z", repo: "repo", number: 4 },
+    ];
+    const breakdown = scoreBreakdown(events, bonuses);
+    expect(breakdown.contributions).toEqual([
+      { type: "pr_merged", count: 1, points: 6 },
+      { type: "review", count: 1, points: 5 },
+      { type: "commit", count: 2, points: 4 },
+    ]);
+    expect(breakdown.bonuses).toEqual([
+      { type: "first_merge", count: 1, points: 5 },
+      { type: "helping_hand", count: 2, points: 2 },
+    ]);
+    expect(breakdown.total).toBe(scoreOf(events, bonuses));
+  });
+});
+
+describe("monthlyScores", () => {
+  test("scores each month separately, oldest first, including empty months", () => {
+    const events = [
+      event("commit", "ada", "2026-08-31T23:00:00Z"),
+      event("pr_merged", "ada", "2026-10-02T00:00:00Z", { number: 1 }),
+    ];
+    const bonuses = [{ type: "first_merge" as const, actor: "ada", at: "2026-10-02T00:00:00Z", repo: "repo", number: 1 }];
+    expect(monthlyScores(events, bonuses, ["2026-10", "2026-09", "2026-08"])).toEqual([
+      { month: "2026-08", score: 2 },
+      { month: "2026-09", score: 0 },
+      { month: "2026-10", score: 11 },
+    ]);
   });
 });

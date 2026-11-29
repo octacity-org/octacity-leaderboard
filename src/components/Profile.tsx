@@ -2,18 +2,22 @@ import { createMemo, For, Show } from "solid-js";
 import { bonusesFor } from "../lib/bonus";
 import { dayLabel, EVENT_META, fmt, monthName } from "../lib/format";
 import { calendarWeeks, dailyCounts, streakMilestones } from "../lib/profile";
-import { categoryStandings, countByType, inPeriod, type Standing } from "../lib/rank";
+import { categoryStandings, countByType, inPeriod, monthlyScores, scoreBreakdown, type Standing } from "../lib/rank";
 import type { LeaderboardData } from "../lib/types";
-import { Avatar, personOf, RoleTags } from "./Member";
+import { Breakdown } from "./Breakdown";
+import { History } from "./History";
+import { Avatar, personOf, repoHref, RoleTags } from "./Member";
+import { createPage, Pager } from "./Pager";
 
 const CALENDAR_WEEKS = 53;
-const RECENT = 12;
+/** Recent activity entries per page. */
+const RECENT_PAGE = 20;
 const TOP_REPOS = 8;
 
 /** Contribution counts at which a calendar day gets darker. */
 const level = (count: number) => (count === 0 ? 0 : count === 1 ? 1 : count <= 3 ? 2 : count <= 7 ? 3 : 4);
 
-export function Profile(props: { data: LeaderboardData; login: string; month: string }) {
+export function Profile(props: { data: LeaderboardData; login: string; month: string; months: string[] }) {
   return (
     <Show
       when={props.data.members.includes(props.login)}
@@ -28,12 +32,12 @@ export function Profile(props: { data: LeaderboardData; login: string; month: st
         </section>
       }
     >
-      <ProfileBody data={props.data} login={props.login} month={props.month} />
+      <ProfileBody data={props.data} login={props.login} month={props.month} months={props.months} />
     </Show>
   );
 }
 
-function ProfileBody(props: { data: LeaderboardData; login: string; month: string }) {
+function ProfileBody(props: { data: LeaderboardData; login: string; month: string; months: string[] }) {
   const person = () => personOf(props.data, props.login);
   // Events are stored newest first.
   const own = createMemo(() => props.data.events.filter((event) => event.actor === props.login));
@@ -47,7 +51,12 @@ function ProfileBody(props: { data: LeaderboardData; login: string; month: strin
       inPeriod(bonusesFor(props.data), props.month),
     ),
   );
+  const ownBonuses = createMemo(() => bonusesFor(props.data).filter((bonus) => bonus.actor === props.login));
+  const breakdown = createMemo(() => scoreBreakdown(own(), ownBonuses()));
+  const history = createMemo(() => monthlyScores(own(), ownBonuses(), props.months));
   const days = createMemo(() => dailyCounts(own()));
+  const [page, setPage] = createPage(() => props.login);
+  const pages = () => Math.ceil(own().length / RECENT_PAGE);
   const repos = createMemo(() => {
     const tally = new Map<string, number>();
     for (const event of own()) tally.set(event.repo, (tally.get(event.repo) ?? 0) + 1);
@@ -102,61 +111,68 @@ function ProfileBody(props: { data: LeaderboardData; login: string; month: strin
       <Calendar days={days()} />
 
       <div class="profile-columns">
-        <section class="panel profile-recent" aria-labelledby="recent-title">
-          <header class="panel-head">
-            <h2 id="recent-title">Recent activity</h2>
-            <p>The latest {Math.min(RECENT, own().length)} of {fmt(own().length)} entries.</p>
-          </header>
-          <Show when={own().length} fallback={<p class="calm">No public activity yet.</p>}>
-            <ol>
-              <For each={own().slice(0, RECENT)}>
-                {(entry) => (
-                  <li class="entry">
-                    <time datetime={entry.at}>{dayLabel(entry.at)}</time>
-                    <span class={["kind", `tone-${EVENT_META[entry.type].tone}`]}>{EVENT_META[entry.type].label}</span>
-                    <a class="what" href={entry.url} target="_blank" rel="noreferrer">
-                      {entry.title}
-                    </a>
-                    <span class="where">
-                      {entry.repo}
-                      {entry.sha ? ` · ${entry.sha}` : entry.number ? ` #${entry.number}` : ""}
-                    </span>
-                  </li>
-                )}
-              </For>
-            </ol>
-          </Show>
-        </section>
-
-        <section class="panel profile-repos" aria-labelledby="repos-title">
-          <header class="panel-head">
-            <h2 id="repos-title">Repositories</h2>
-            <p>
-              {repos().length > TOP_REPOS
-                ? `Top ${TOP_REPOS} of ${repos().length} by contributions.`
-                : "Where their contributions went."}
-            </p>
-          </header>
-          <Show when={repos().length} fallback={<p class="calm">None yet.</p>}>
-            <ol class="mini">
-              <For each={repos().slice(0, TOP_REPOS)}>
-                {([name, count]) => (
-                  <li>
-                    <a class="repo-name" href={`${props.data.org.url}/${name}`} target="_blank" rel="noreferrer">
-                      {name}
-                    </a>
-                    <span class="mini-value">
-                      {fmt(count)}
-                      <span class="bar" aria-hidden="true">
-                        <span style={{ width: `${(count / repos()[0]![1]) * 100}%` }} />
+        <div class="profile-stack">
+          <History title="Score by month" note="Points earned each UTC month, bonuses included." rows={history()} />
+          <section class="panel profile-recent" aria-labelledby="recent-title">
+            <header class="panel-head">
+              <h2 id="recent-title">Recent activity</h2>
+              <p>{fmt(own().length)} entries, newest first.</p>
+            </header>
+            <Show when={own().length} fallback={<p class="calm">No public activity yet.</p>}>
+              <ol>
+                <For each={own().slice(page() * RECENT_PAGE, (page() + 1) * RECENT_PAGE)}>
+                  {(entry) => (
+                    <li class="entry">
+                      <time datetime={entry.at}>{dayLabel(entry.at)}</time>
+                      <span class={["kind", `tone-${EVENT_META[entry.type].tone}`]}>{EVENT_META[entry.type].label}</span>
+                      <a class="what" href={entry.url} target="_blank" rel="noreferrer">
+                        {entry.title}
+                      </a>
+                      <span class="where">
+                        {entry.repo}
+                        {entry.sha ? ` · ${entry.sha}` : entry.number ? ` #${entry.number}` : ""}
                       </span>
-                    </span>
-                  </li>
-                )}
-              </For>
-            </ol>
-          </Show>
-        </section>
+                    </li>
+                  )}
+                </For>
+              </ol>
+              <Pager page={page()} pages={pages()} onPage={setPage} label="Recent activity pages" />
+            </Show>
+          </section>
+        </div>
+
+        <div class="profile-stack">
+          <Breakdown title="Where the points come from" note="All-time score by contribution and bonus." breakdown={breakdown()} />
+          <section class="panel profile-repos" aria-labelledby="repos-title">
+            <header class="panel-head">
+              <h2 id="repos-title">Repositories</h2>
+              <p>
+                {repos().length > TOP_REPOS
+                  ? `Top ${TOP_REPOS} of ${repos().length} by contributions.`
+                  : "Where their contributions went."}
+              </p>
+            </header>
+            <Show when={repos().length} fallback={<p class="calm">None yet.</p>}>
+              <ol class="mini">
+                <For each={repos().slice(0, TOP_REPOS)}>
+                  {([name, count]) => (
+                    <li>
+                      <a class="repo-name" href={repoHref(name)}>
+                        {name}
+                      </a>
+                      <span class="mini-value">
+                        {fmt(count)}
+                        <span class="bar" aria-hidden="true">
+                          <span style={{ width: `${(count / repos()[0]![1]) * 100}%` }} />
+                        </span>
+                      </span>
+                    </li>
+                  )}
+                </For>
+              </ol>
+            </Show>
+          </section>
+        </div>
       </div>
     </article>
   );

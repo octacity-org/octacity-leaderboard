@@ -9,6 +9,8 @@ export function personOf(data: LeaderboardData, login: string): Person {
 
 /** In-app profile route; only org members have one. */
 export const profileHref = (login: string) => `#/member/${encodeURIComponent(login)}`;
+export const teamHref = (slug: string) => `#/team/${encodeURIComponent(slug)}`;
+export const repoHref = (name: string) => `#/repo/${encodeURIComponent(name)}`;
 
 export function teamsOf(data: LeaderboardData, login: string) {
   return data.teams.filter((team) => team.members.includes(login));

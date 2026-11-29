@@ -3,30 +3,46 @@ import { Backlog } from "./components/Backlog";
 import { Crew } from "./components/Crew";
 import { Logbook } from "./components/Logbook";
 import { Profile } from "./components/Profile";
+import { RepoPage, Repos } from "./components/Repos";
 import { Standings } from "./components/Standings";
+import { TeamPage } from "./components/TeamPage";
 import { Wheel } from "./components/Wheel";
 import { ago, monthLabel } from "./lib/format";
 import { availableMonths } from "./lib/rank";
 import type { LeaderboardData } from "./lib/types";
 
-type Tab = "standings" | "activity" | "members" | "contribute" | "member";
+type Tab = "standings" | "activity" | "members" | "repos" | "contribute";
+/** Detail pages: they are not tabs and have no period. */
+type Page = "member" | "team" | "repo";
 const TABS: { id: Tab; label: string }[] = [
   { id: "standings", label: "Standings" },
   { id: "activity", label: "Activity" },
   { id: "members", label: "Members" },
+  { id: "repos", label: "Repositories" },
   { id: "contribute", label: "Contribute" },
 ];
+/** What the period header is above, by tab: "Monthly standings", "All-time activity", and so on. */
+const PERIOD_SUBJECT: Partial<Record<Tab, string>> = {
+  standings: "standings",
+  activity: "activity",
+  members: "scores",
+  repos: "activity",
+};
+/** The tab highlighted while a detail page is open. */
+const PAGE_TAB: Record<Page, Tab> = { member: "members", team: "members", repo: "repos" };
 
 /**
  * Routes look like `#/activity/2026-10`, `#/standings/all`, or `#/standings/2026-10?team=aegis`.
- * Profiles are `#/member/<login>` and are not a tab.
+ * Detail pages are `#/member/<login>`, `#/team/<slug>`, and `#/repo/<name>`.
  */
-function parseHash(): { tab: Tab; period: string | null; team: string | null; login: string | null } {
+function parseHash(): { tab: Tab | Page; period: string | null; team: string | null; id: string | null } {
   const [path = "", query = ""] = location.hash.split("?");
   const [, tab, period] = path.split("/");
-  if (tab === "member" && period) return { tab: "member", period: null, team: null, login: decodeURIComponent(period) };
+  if ((tab === "member" || tab === "team" || tab === "repo") && period) {
+    return { tab, period: null, team: null, id: decodeURIComponent(period) };
+  }
   return {
-    login: null,
+    id: null,
     tab: TABS.some((t) => t.id === tab) ? (tab as Tab) : "standings",
     period: period && /^(all|\d{4}-\d{2})$/.test(period) ? period : null,
     team: new URLSearchParams(query).get("team"),
@@ -73,8 +89,8 @@ function Main(props: { data: LeaderboardData }) {
   onSettled(() => {
     const sync = () => {
       const next = parseHash();
-      // Profile links carry no element id, so the browser would keep the old scroll position.
-      if (next.login && next.login !== route().login) window.scrollTo(0, 0);
+      // Detail links carry no element id, so the browser would keep the old scroll position.
+      if (next.id && (next.id !== route().id || next.tab !== route().tab)) window.scrollTo(0, 0);
       setRoute(next);
     };
     window.addEventListener("hashchange", sync);
@@ -90,7 +106,7 @@ function Main(props: { data: LeaderboardData }) {
   const periodIndex = createMemo(() => periods().indexOf(period()));
 
   // The team filter belongs to the standings table, so it is kept only there.
-  const go = (tab: Tab, next = period(), team = route().team) => {
+  const go = (tab: Tab | Page, next = period(), team = route().team) => {
     const query = tab === "standings" && team ? `?team=${encodeURIComponent(team)}` : "";
     location.hash = `#/${tab}/${next}${query}`;
   };
@@ -115,7 +131,7 @@ function Main(props: { data: LeaderboardData }) {
             {TABS.map((tab) => (
               <a
                 href={`#/${tab.id}/${period()}`}
-                class={{ active: route().tab === tab.id || (tab.id === "members" && route().tab === "member") }}
+                class={{ active: route().tab === tab.id || PAGE_TAB[route().tab as Page] === tab.id }}
                 aria-current={route().tab === tab.id ? "page" : undefined}
               >
                 {tab.label}
@@ -127,11 +143,13 @@ function Main(props: { data: LeaderboardData }) {
           </p>
         </header>
 
-        {/* The backlog lists what is open now and profiles cover all time, so neither has a period. */}
-        <Show when={route().tab !== "contribute" && route().tab !== "member"}>
+        {/* The backlog lists what is open now and detail pages cover all time, so none has a period. */}
+        <Show when={route().tab !== "contribute" && !route().id}>
           <section class="voyage" aria-label="Period">
             <div class="voyage-text">
-              <p class="eyebrow">{period() === "all" ? "All-time standings" : "Monthly standings"}</p>
+              <p class="eyebrow">
+                {period() === "all" ? "All-time" : "Monthly"} {PERIOD_SUBJECT[route().tab as Tab]}
+              </p>
               <h1>{monthLabel(period())}</h1>
               <div class="helm">
                 <button type="button" onClick={() => step(-1)} disabled={periodIndex() === 0} aria-label="Newer period">
@@ -177,11 +195,20 @@ function Main(props: { data: LeaderboardData }) {
             <Match when={route().tab === "members"}>
               <Crew data={props.data} period={period()} />
             </Match>
+            <Match when={route().tab === "repos"}>
+              <Repos data={props.data} period={period()} />
+            </Match>
             <Match when={route().tab === "contribute"}>
               <Backlog data={props.data} />
             </Match>
-            <Match when={route().tab === "member" && route().login}>
-              {(login) => <Profile data={props.data} login={login()} month={months()[0]!} />}
+            <Match when={route().tab === "member" && route().id}>
+              {(login) => <Profile data={props.data} login={login()} month={months()[0]!} months={months()} />}
+            </Match>
+            <Match when={route().tab === "team" && route().id}>
+              {(slug) => <TeamPage data={props.data} slug={slug()} month={months()[0]!} months={months()} />}
+            </Match>
+            <Match when={route().tab === "repo" && route().id}>
+              {(name) => <RepoPage data={props.data} name={name()} months={months()} />}
             </Match>
           </Switch>
         </main>

@@ -10,10 +10,16 @@ Monthly standings, teams, and the full contribution log of the
   for the selected month, filterable by type, repository, and person.
 - **Members**: teams with their leads and members, and a roster of every org member
   with all-time score, 15 per page.
+- **Repositories**: every collected repository with its activity for the selected month.
 - **Profiles**: select a member's name anywhere to open their profile at
   `#/member/<login>`: all-time and monthly score and rank, contribution totals,
-  longest weekly streak, a year of activity by UTC day, recent activity, and the
-  repositories they contributed to. Only org members have profiles.
+  longest weekly streak, a year of activity by UTC day, score by month, where the
+  points come from (each contribution type and bonus), recent activity (20 per page),
+  and the repositories they contributed to. Only org members have profiles.
+- **Team pages** at `#/team/<slug>`: the team's all-time and monthly score and rank,
+  totals, score by month, where the points come from, members, and top repositories.
+- **Repository pages** at `#/repo/<name>`: totals, activity by month, recent activity,
+  top contributors by points earned there, and open issues (20 per page).
 - **Contribute** ("Up for grabs"): open issues in every public, non-archived repository, shown one
   group at a time: *Good first issue*, *Help wanted* (an issue with both labels is
   in both), or *General* (neither label). Each issue shows whether it is unclaimed, claimed
@@ -61,6 +67,7 @@ curl -o public/data.json https://raw.githubusercontent.com/octacity-org/octacity
 
 - Only **public, non-fork** repositories are collected, because the output is published.
 - `membership` is not collected: it holds membership applications, not contributions.
+- Repositories whose names start with `.` (such as `.github`) are not collected.
 - Events dated before a repository joined the org are dropped, so imported
   repositories do not bring their upstream history.
 - Commits are read from each default branch; merge commits are skipped.

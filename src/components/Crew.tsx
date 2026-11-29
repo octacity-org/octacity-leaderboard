@@ -3,7 +3,7 @@ import { bonusesFor } from "../lib/bonus";
 import { dayLabel, fmt } from "../lib/format";
 import { inPeriod, scoreOf } from "../lib/rank";
 import type { ActivityEvent, LeaderboardData } from "../lib/types";
-import { Avatar, leadOf, Member, membersOf, ORG_LEAD, personOf, profileHref, RoleTags, teamsOf } from "./Member";
+import { Avatar, leadOf, Member, membersOf, ORG_LEAD, personOf, profileHref, RoleTags, teamHref, teamsOf } from "./Member";
 
 /** Roster cards per carousel page. */
 const ROSTER_PAGE = 15;
@@ -60,7 +60,7 @@ export function Crew(props: { data: LeaderboardData; period: string }) {
               <article class="panel team-card">
                 <header>
                   <div>
-                    <a class="team-name" href={team.url} target="_blank" rel="noreferrer">
+                    <a class="team-name" href={teamHref(team.slug)}>
                       {team.name}
                     </a>
                     <p>

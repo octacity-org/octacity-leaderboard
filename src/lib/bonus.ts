@@ -11,6 +11,15 @@ export interface Bonus {
   number?: number;
 }
 
+export const BONUS_LABELS: Record<BonusType, string> = {
+  review_24h: "Review within 24 hours",
+  review_48h: "Review within 48 hours",
+  reviewed_merge: "Merged after approval",
+  first_merge: "First merge in a repository",
+  first_issue: "First answered issue in a repository",
+  helping_hand: "Comment on someone else's work",
+};
+
 export const BONUS_POINTS: Record<BonusType, number> = {
   review_24h: 3,
   review_48h: 2,

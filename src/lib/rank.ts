@@ -1,4 +1,4 @@
-import { BONUS_POINTS, type Bonus } from "./bonus";
+import { BONUS_POINTS, type Bonus, type BonusType } from "./bonus";
 import type { ActivityEvent, EventType, Team } from "./types";
 
 /** "all" or a UTC month key such as "2026-10". */
@@ -159,4 +159,31 @@ export function teamStandings(events: ActivityEvent[], teams: Team[], bonuses: B
     })
     .sort((a, b) => b.value - a.value || a.team.name.localeCompare(b.team.name));
   return withRanks(rows).map(({ value, ...row }) => ({ ...row, score: value }));
+}
+
+export interface ScoreBreakdown {
+  contributions: { type: EventType; count: number; points: number }[];
+  bonuses: { type: BonusType; count: number; points: number }[];
+  total: number;
+}
+
+/** Where a score comes from: points per contribution type and per bonus type, largest first. */
+export function scoreBreakdown(events: ActivityEvent[], bonuses: Bonus[] = []): ScoreBreakdown {
+  const counts = countByType(events);
+  const contributions = (Object.keys(WEIGHTS) as EventType[])
+    .map((type) => ({ type, count: counts[type], points: counts[type] * WEIGHTS[type] }))
+    .filter((row) => row.count > 0)
+    .sort((a, b) => b.points - a.points);
+  const bonusCounts = new Map<BonusType, number>();
+  for (const bonus of bonuses) bonusCounts.set(bonus.type, (bonusCounts.get(bonus.type) ?? 0) + 1);
+  const bonusRows = [...bonusCounts]
+    .map(([type, count]) => ({ type, count, points: count * BONUS_POINTS[type] }))
+    .sort((a, b) => b.points - a.points);
+  const total = [...contributions, ...bonusRows].reduce((sum, row) => sum + row.points, 0);
+  return { contributions, bonuses: bonusRows, total };
+}
+
+/** Score in each of the given months, oldest first. */
+export function monthlyScores(events: ActivityEvent[], bonuses: Bonus[], months: string[]): { month: string; score: number }[] {
+  return [...months].sort().map((month) => ({ month, score: scoreOf(inPeriod(events, month), inPeriod(bonuses, month)) }));
 }

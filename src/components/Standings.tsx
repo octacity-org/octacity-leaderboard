@@ -11,7 +11,7 @@ import {
   type Standing,
 } from "../lib/rank";
 import type { EventType, LeaderboardData } from "../lib/types";
-import { Avatar, leadOf, Member, personOf, profileHref, RoleTags } from "./Member";
+import { Avatar, leadOf, Member, personOf, profileHref, RoleTags, teamHref } from "./Member";
 
 const PODIUM_TITLES = ["1st place", "2nd place", "3rd place"];
 
@@ -271,7 +271,7 @@ function Teams(props: { data: LeaderboardData; events: LeaderboardData["events"]
                 <tr class={{ [`medal-${row.rank}`]: row.rank <= 3 && row.score > 0 }}>
                   <td class="num rank">{row.rank}</td>
                   <td>
-                    <a class="team-row-name" href={row.team.url} target="_blank" rel="noreferrer">
+                    <a class="team-row-name" href={teamHref(row.team.slug)}>
                       {row.team.name}
                     </a>
                     <div class="stack">

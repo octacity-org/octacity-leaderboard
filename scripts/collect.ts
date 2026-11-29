@@ -8,7 +8,7 @@
 import type { ActivityEvent, BacklogIssue, LeaderboardData, Person, Repo, Team } from "../src/lib/types";
 
 const ORG = process.env.LEADERBOARD_ORG ?? "octacity-org";
-/** Repositories that are not contribution work, such as membership applications. */
+/** Repositories that are not contribution work, such as membership applications. Names starting with "." (like .github) are skipped too. */
 const EXCLUDED_REPOS = new Set(["membership"]);
 const OUTPUT = new URL("../public/data.json", import.meta.url);
 
@@ -153,7 +153,7 @@ async function collectRepos() {
     { org: ORG },
     (data) => data.organization.repositories,
   );
-  return nodes.filter((repo) => !repo.isFork && !EXCLUDED_REPOS.has(repo.name));
+  return nodes.filter((repo) => !repo.isFork && !repo.name.startsWith(".") && !EXCLUDED_REPOS.has(repo.name));
 }
 
 // Repository activity ----------------------------------------------------------

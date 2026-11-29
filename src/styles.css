@@ -1523,6 +1523,12 @@ a.team-name:hover {
   gap: 20px;
 }
 
+.profile-stack {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+}
+
 .profile-recent ol {
   list-style: none;
   margin: 0;
@@ -1607,6 +1613,134 @@ a.team-name:hover {
 
 /* Responsive ------------------------------------------------------------- */
 
+/* Score history and breakdown ------------------------------------------ */
+
+.history-bars {
+  display: grid;
+  grid-template-columns: repeat(var(--months), minmax(0, 1fr));
+  align-items: stretch;
+  gap: 6px;
+  height: 200px;
+  margin: 0;
+  padding: 4px 22px 18px;
+  list-style: none;
+}
+
+.history-bars li {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: 4px;
+  min-width: 0;
+  text-align: center;
+}
+
+.history-value {
+  font: 11px var(--mono);
+  color: var(--bone-dim);
+  font-variant-numeric: tabular-nums;
+}
+
+.history-bar {
+  align-self: end;
+  min-height: 1px;
+  border-radius: 3px 3px 0 0;
+  background: var(--accent);
+}
+
+/* The current month is still in progress. */
+.history-bars li:last-child .history-bar {
+  background: repeating-linear-gradient(135deg, var(--accent) 0 4px, color-mix(in srgb, var(--accent) 45%, transparent) 4px 8px);
+}
+
+.history-month {
+  font: 10.5px/1.25 var(--mono);
+  color: var(--bone-faint);
+  white-space: pre-line;
+}
+
+.tone-bonus { --tone: var(--gold); }
+
+.breakdown-table td,
+.breakdown-table th {
+  font-size: 13.5px;
+}
+
+.breakdown-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 10px;
+  border-radius: 50%;
+  background: var(--tone);
+}
+
+.breakdown-bonus td:first-child {
+  color: var(--bone-dim);
+}
+
+.breakdown-table .score .bar {
+  width: 64px;
+  margin: 4px 0 0 auto;
+}
+
+.breakdown-table tfoot th,
+.breakdown-table tfoot td {
+  border-top: 1px solid var(--line);
+  font-weight: 600;
+}
+
+/* Team and repository pages ---------------------------------------------- */
+
+.team-hero {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.team-description {
+  max-width: 62ch;
+  margin-top: 4px;
+  color: var(--bone-dim);
+  font-size: 14.5px;
+  line-height: 1.55;
+}
+
+.team-lead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+  font-size: 13.5px;
+  color: var(--bone-dim);
+}
+
+.repo-description {
+  margin-top: 2px;
+  max-width: 60ch;
+  font-size: 12.5px;
+  color: var(--bone-faint);
+}
+
+.repo-quiet .repo-name,
+.repo-quiet .num {
+  color: var(--bone-faint);
+}
+
+.pager {
+  justify-content: center;
+  padding: 10px 22px 18px;
+}
+
+.pager span {
+  min-width: 110px;
+  text-align: center;
+  font: 12.5px var(--mono);
+  color: var(--bone-dim);
+}
+
+.repo-issues ol {
+  padding: 0 22px 10px;
+  border-top: 0;
+}
+
 @media (max-width: 1080px) {
   .categories {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1648,6 +1782,10 @@ a.team-name:hover {
     grid-template-columns: minmax(0, 1fr);
   }
 
+  .team-hero {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
   .profile-recent .entry {
     grid-template-columns: 136px 96px minmax(0, 1fr);
   }
@@ -1664,6 +1802,9 @@ a.team-name:hover {
     grid-row: 2;
     justify-content: flex-start;
     gap: 2px;
+    /* Five tabs do not fit a phone, so the row scrolls sideways. */
+    overflow-x: auto;
+    scrollbar-width: none;
   }
 
   .tabs a {

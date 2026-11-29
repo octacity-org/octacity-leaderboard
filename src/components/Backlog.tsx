@@ -49,7 +49,7 @@ export function Backlog(props: { data: LeaderboardData }) {
   );
 }
 
-function IssueRow(props: { data: LeaderboardData; issue: BacklogIssue }) {
+export function IssueRow(props: { data: LeaderboardData; issue: BacklogIssue }) {
   const status = () => issueStatus(props.issue);
 
   return (
