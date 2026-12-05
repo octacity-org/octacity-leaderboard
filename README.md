@@ -113,7 +113,7 @@ uvx --from omniship==0.2.0 omniship generate
 Ship deploys `dist/` to GitHub Pages on every push to `main` and on manual dispatch.
 
 OmniShip does not support scheduled triggers, so `.github/workflows/refresh.yml`
-is written by hand. It runs daily at 03:17 UTC, collects fresh data, and
+is written by hand. It runs every hour on the hour, collects fresh data, and
 force-pushes it as the only commit on the `data` branch. The deployed site
 fetches `data.json` from that branch through raw.githubusercontent.com, so data
 updates do not commit to `main` or redeploy. GitHub caches the file for about
@@ -133,3 +133,19 @@ Repository setup:
 3. In this repository, add a `LEADERBOARD_APP_CLIENT_ID` variable (the app's
    Client ID) and a `LEADERBOARD_APP_PRIVATE_KEY` secret (the whole `.pem` file).
 4. Set GitHub Pages to deploy from GitHub Actions.
+
+### Hourly refresh
+
+GitHub starts scheduled workflows late, often by hours, so Refresh has no `schedule`
+trigger. An external scheduler, [cron-job.org](https://cron-job.org), starts it every
+hour on the hour through the API:
+
+- `POST https://api.github.com/repos/octacity-org/octacity-leaderboard/actions/workflows/refresh.yml/dispatches`
+- Headers: `Accept: application/vnd.github+json`, `X-GitHub-Api-Version: 2022-11-28`,
+  `Content-Type: application/json`, `Authorization: Bearer <token>`
+- Body: `{"ref":"main"}`
+
+The token is a fine-grained personal access token for this repository only, with the
+*Actions* permission set to read and write. A successful call answers `204 No Content`.
+The token expires on 6 December 2027; renew it there before then. The workflow can
+still be started by hand from *Actions → Refresh data → Run workflow*.
